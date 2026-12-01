@@ -142,7 +142,11 @@ export function AdminProductTable({
             return (
               <div key={p.id} className="card flex flex-col gap-3 p-4">
                 <div className="flex gap-3">
-                  <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl border border-gray-100 bg-white p-1.5 dark:border-gray-800 dark:bg-gray-950">
+                  <div
+                    className={`relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl border border-gray-100 p-1.5 dark:border-navy-700/80 ${
+                      p.images[0] ? 'product-stage' : 'bg-white dark:bg-gray-950'
+                    }`}
+                  >
                     {p.images[0] ? (
                       <div className="relative h-full w-full">
                         <Image
@@ -150,7 +154,7 @@ export function AdminProductTable({
                           alt=""
                           fill
                           sizes="64px"
-                          className="object-contain"
+                          className="product-stage-img object-contain"
                         />
                       </div>
                     ) : (
@@ -234,7 +238,11 @@ export function AdminProductTable({
                       <tr key={p.id} className="transition-colors hover:bg-gray-50/80 dark:hover:bg-gray-800/40">
                         <td className="px-6 py-3">
                           <div className="flex items-center gap-3">
-                            <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-xl border border-gray-100 bg-white p-1 dark:border-gray-800 dark:bg-gray-950">
+                            <div
+                              className={`relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-xl border border-gray-100 p-1 dark:border-navy-700/80 ${
+                                p.images[0] ? 'product-stage' : 'bg-white dark:bg-gray-950'
+                              }`}
+                            >
                               {p.images[0] ? (
                                 <div className="relative h-full w-full">
                                   <Image
@@ -242,7 +250,7 @@ export function AdminProductTable({
                                     alt=""
                                     fill
                                     sizes="48px"
-                                    className="object-contain"
+                                    className="product-stage-img object-contain"
                                   />
                                 </div>
                               ) : (

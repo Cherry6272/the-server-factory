@@ -89,14 +89,14 @@ export function ProductImageManager({
               key={`${img.publicId ?? img.url}-${i}`}
               className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-navy-700 dark:bg-navy-900/60"
             >
-              <div className="relative aspect-[4/3] border-b border-gray-100 bg-white p-2 dark:border-navy-800 dark:bg-navy-950/60">
+              <div className="product-stage relative aspect-[4/3] border-b border-gray-100 p-2 dark:border-navy-800">
                 <div className="relative h-full w-full">
                   <Image
                     src={img.url}
                     alt={img.alt ?? ''}
                     fill
                     sizes="(max-width: 640px) 100vw, 320px"
-                    className="object-contain"
+                    className="product-stage-img object-contain"
                     unoptimized
                   />
                 </div>

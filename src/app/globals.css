@@ -162,6 +162,22 @@ html:not(.dark) ::-webkit-scrollbar-thumb:hover {
   color: #f0f4f8;
 }
 
+/* Normalized Product Studio Canvas:
+ * Dissolves white product-photo backgrounds via multiply blending into a cool
+ * brushed-slate surface so images integrate cleanly without harsh white boxes. */
+.product-stage {
+  background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #eaeff5 100%);
+  box-shadow: inset 0 0 24px rgba(15, 23, 42, 0.04);
+}
+.dark .product-stage {
+  background: radial-gradient(circle at 50% 42%, #cbd6e4 0%, #a2b4ca 100%);
+  box-shadow: inset 0 0 36px rgba(6, 21, 39, 0.22);
+}
+.product-stage-img {
+  mix-blend-mode: multiply;
+  filter: contrast(1.04) brightness(1.02);
+}
+
 .nav-dropdown {
   @apply invisible absolute left-0 top-full z-40 mt-1 min-w-[220px] rounded-xl border border-gray-100 bg-white p-2 opacity-0 shadow-xl transition-all duration-200;
 }

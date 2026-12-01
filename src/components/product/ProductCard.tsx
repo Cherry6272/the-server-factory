@@ -26,8 +26,12 @@ export function ProductCard({ product }: Props) {
       href={`/product/${product.slug}`}
       className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-brand hover:shadow-brand dark:border-navy-800/80 dark:bg-navy-900/90 dark:hover:border-brand/70 dark:hover:shadow-[0_8px_30px_rgb(0,102,204,0.22)]"
     >
-      {/* Product Image Canvas - Normalized Pedestal */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-gray-100 bg-white p-3.5 dark:border-navy-800/70 dark:bg-[#081d36]/70 sm:p-5">
+      {/* Product Image Canvas - Normalized Studio Pedestal */}
+      <div
+        className={`relative aspect-[4/3] w-full overflow-hidden border-b border-gray-100 p-3.5 dark:border-navy-800/70 sm:p-5 ${
+          img ? 'product-stage' : 'bg-gray-50 dark:bg-[#081d36]/70'
+        }`}
+      >
         {img ? (
           <div className="relative h-full w-full">
             <Image
@@ -35,11 +39,11 @@ export function ProductCard({ product }: Props) {
               alt={img.alt ?? product.name}
               fill
               sizes="(max-width: 475px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, (max-width: 1920px) 25vw, 20vw"
-              className="object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+              className="product-stage-img object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
             />
           </div>
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-xl bg-gray-50 text-gray-400 dark:bg-navy-950/60 dark:text-gray-500">
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-xl bg-gray-100/70 text-gray-400 dark:bg-navy-950/60 dark:text-gray-500">
             <Server className="h-7 w-7 opacity-50" />
             <span className="text-[11px] font-medium">Specs Available</span>
           </div>
