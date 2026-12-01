@@ -59,10 +59,10 @@ export default async function ProductPage({ params }: Props) {
   const trail = getBreadcrumb(tree, product.category.slug);
   const categoryCrumbs = trail.length > 0
     ? trail.map((crumb) => ({
-        label: crumb.name,
-        href: `/category/${crumb.slug}`,
-        children: crumb.children,
-      }))
+      label: crumb.name,
+      href: `/category/${crumb.slug}`,
+      children: crumb.children,
+    }))
     // Category is hidden (so absent from the tree) — fall back to a flat link
     : [{ label: product.category.name, href: `/category/${product.category.slug}`, children: [] }];
 
