@@ -10,7 +10,13 @@ import {
   Server,
   Cpu,
   HardDrive,
-  Folder,
+  MemoryStick,
+  CircuitBoard,
+  Network,
+  Zap,
+  Fan,
+  Monitor,
+  Wrench,
   Layers,
   ArrowRight,
 } from 'lucide-react';
@@ -27,10 +33,40 @@ export type Crumb = {
 
 const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   servers: Server,
-  workstations: Cpu,
-  components: HardDrive,
+  'dell-servers': Server,
+  'hpe-servers': Server,
+  workstations: Monitor,
+  'dell-workstations': Monitor,
+  'hp-workstations': Monitor,
+  components: CircuitBoard,
+  'server-cpus': Cpu,
+  'server-ram': MemoryStick,
+  'sas-hard-drives': HardDrive,
+  gpus: CircuitBoard,
+  'raid-cards': CircuitBoard,
+  'lan-cards': Network,
+  'sfp-cards': Network,
+  'power-supplies': Zap,
+  'server-fans': Fan,
+  'server-accessories': Wrench,
   rentals: Layers,
 };
+
+function getCategoryIcon(slug: string): React.ComponentType<{ className?: string }> {
+  const exact = CATEGORY_ICONS[slug];
+  if (exact) return exact;
+  if (slug.includes('workstation')) return Monitor;
+  if (slug.includes('cpu')) return Cpu;
+  if (slug.includes('ram') || slug.includes('memory')) return MemoryStick;
+  if (slug.includes('drive') || slug.includes('storage') || slug.includes('ssd') || slug.includes('hdd')) return HardDrive;
+  if (slug.includes('gpu') || slug.includes('raid')) return CircuitBoard;
+  if (slug.includes('lan') || slug.includes('sfp') || slug.includes('network')) return Network;
+  if (slug.includes('power') || slug.includes('psu')) return Zap;
+  if (slug.includes('fan') || slug.includes('cool')) return Fan;
+  if (slug.includes('accessor') || slug.includes('caddy')) return Wrench;
+  if (slug.includes('rental')) return Layers;
+  return Server;
+}
 
 export function CategoryBreadcrumb({ crumbs }: { crumbs: Crumb[] }) {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
@@ -213,9 +249,9 @@ function FlyoutPanel({ crumbName, nodes }: { crumbName: string; nodes: CategoryN
 
       <div className="flex">
         {/* Left column: direct children */}
-        <div className="max-h-[60vh] w-52 flex-shrink-0 overflow-y-auto p-2 sm:w-60">
+        <div className="max-h-[60vh] w-52 flex-shrink-0 space-y-0.5 overflow-y-auto p-2 sm:w-60">
           {nodes.map((n) => {
-            const Icon = CATEGORY_ICONS[n.slug] ?? Folder;
+            const Icon = getCategoryIcon(n.slug);
             const isSelected = activeId === n.id;
             const hasKids = n.children && n.children.length > 0;
 
@@ -225,14 +261,23 @@ function FlyoutPanel({ crumbName, nodes }: { crumbName: string; nodes: CategoryN
                 href={`/category/${n.slug}`}
                 onMouseEnter={() => setActiveId(n.id)}
                 className={cn(
-                  'flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:text-sm',
+                  'flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm',
                   isSelected
                     ? 'bg-brand-50 text-brand shadow-xs dark:bg-brand/20 dark:text-brand-300'
                     : 'text-gray-700 hover:bg-gray-50 hover:text-brand dark:text-gray-200 dark:hover:bg-gray-800/80 dark:hover:text-white'
                 )}
               >
-                <div className="flex items-center gap-2 truncate">
-                  <Icon className={cn('h-3.5 w-3.5 flex-shrink-0', isSelected ? 'text-brand' : 'text-gray-400')} />
+                <div className="flex items-center gap-2.5 truncate">
+                  <span
+                    className={cn(
+                      'flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg transition-colors',
+                      isSelected
+                        ? 'bg-brand text-white shadow-xs'
+                        : 'bg-brand-50 text-brand dark:bg-navy-800/90 dark:text-brand-300'
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
                   <span className="truncate">{n.name}</span>
                 </div>
                 {hasKids && (
