@@ -8,7 +8,7 @@ import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { TopProgressBar } from '@/components/layout/TopProgressBar';
 import { AiChatWidget } from '@/components/chat/AiChatWidget';
 import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics';
-import { getAnalyticsSettings, getContactSettings } from '@/lib/site-settings';
+import { GOOGLE_TAG_REGEX, getAnalyticsSettings, getContactSettings } from '@/lib/site-settings';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
@@ -56,9 +56,26 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     getAnalyticsSettings(),
   ]);
 
+  const googleTagId = GOOGLE_TAG_REGEX.test(analytics.gaMeasurementId)
+    ? analytics.gaMeasurementId
+    : '';
+  const googleTagSrc = googleTagId.startsWith('GTM-')
+    ? `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(googleTagId)}`
+    : `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(googleTagId)}`;
+
   return (
     <html lang="en" className="dark" style={{ colorScheme: 'dark' }} suppressHydrationWarning>
       <head>
+        {googleTagId && (
+          <>
+            <script async src={googleTagSrc} />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());if(!window.location.pathname.startsWith('/admin')){gtag('config','${googleTagId}',{page_path:window.location.pathname+window.location.search});}`,
+              }}
+            />
+          </>
+        )}
         {analytics.gscVerification && (
           <meta name="google-site-verification" content={analytics.gscVerification} />
         )}
@@ -105,9 +122,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
       </head>
       <body className="font-sans">
-        {analytics.gaMeasurementId && (
+        {googleTagId && (
           <Suspense fallback={null}>
-            <GoogleAnalytics measurementId={analytics.gaMeasurementId} />
+            <GoogleAnalytics measurementId={googleTagId} />
           </Suspense>
         )}
         <Suspense fallback={null}>

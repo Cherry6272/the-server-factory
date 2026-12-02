@@ -7,6 +7,7 @@ import {
   ANALYTICS_SETTINGS_KEY,
   CONFIGURATOR_SETTINGS_KEY,
   CONTACT_SETTINGS_KEY,
+  GOOGLE_TAG_REGEX,
   SETTINGS_CACHE_TAG,
   normalizeGaId,
   normalizeGscToken,
@@ -29,13 +30,14 @@ const schema = z.object({
     .object({
       gaMeasurementId: z
         .string()
+        .max(1000)
         .transform(normalizeGaId)
-        .refine((v) => v === '' || /^G-[A-Z0-9]{4,20}$/.test(v), {
-          message: 'GA4 Measurement ID must look like G-XXXXXXXXXX',
+        .refine((v) => v === '' || GOOGLE_TAG_REGEX.test(v), {
+          message: 'Enter a valid Google Tag ID (G-XXXXXXXXXX, GT-XXXXXXXX, or GTM-XXXXXXXX)',
         }),
       gscVerification: z
         .string()
-        .max(300)
+        .max(500)
         .transform(normalizeGscToken)
         .refine((v) => v === '' || /^[A-Za-z0-9_-]{10,120}$/.test(v), {
           message: 'Enter a valid Google Search Console verification code or <meta> tag',

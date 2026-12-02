@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { BarChart3, Check, ExternalLink, Save, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
+  GOOGLE_TAG_REGEX,
   normalizeGaId,
   normalizeGscToken,
   telHref,
@@ -46,8 +47,8 @@ export function ConfigsEditor({ initial }: { initial: Settings }) {
   const phoneEmpty = !contact.phone.trim();
   const addressEmpty = !contact.address.trim();
   const gaError =
-    normalizedGa !== '' && !/^G-[A-Z0-9]{4,20}$/.test(normalizedGa)
-      ? 'Measurement ID should look like G-XXXXXXXXXX'
+    normalizedGa !== '' && !GOOGLE_TAG_REGEX.test(normalizedGa)
+      ? 'Enter a valid Google Tag ID (G-XXXXXXXXXX, GT-XXXXXXXX, or GTM-XXXXXXXX)'
       : null;
   const gscError =
     normalizedGsc !== '' && !/^[A-Za-z0-9_-]{10,120}$/.test(normalizedGsc)
@@ -231,13 +232,18 @@ export function ConfigsEditor({ initial }: { initial: Settings }) {
 
         <div className="mt-5 space-y-4">
           <Field
-            label="Google Analytics 4 Measurement ID"
-            hint="Paste your GA4 ID from analytics.google.com → Admin → Data Streams (tracks all page views except /admin)."
+            label="Google Analytics / Google Tag ID"
+            hint="Paste your ID (G-XXXXXXXXXX, GT-XXXXXXXX, or GTM-XXXXXXXX) or the full Google <script> snippet."
             value={analytics.gaMeasurementId}
             onChange={(gaMeasurementId) => setAnalytics({ ...analytics, gaMeasurementId })}
             error={gaError}
-            placeholder="G-XXXXXXXXXX"
+            placeholder="e.g. GTM-PZVLXMMK or G-XXXXXXXXXX"
           />
+          {normalizedGa && !gaError && normalizedGa !== analytics.gaMeasurementId.trim().toUpperCase() && (
+            <p className="text-xs text-ink-muted dark:text-gray-400">
+              Extracted Tag ID: <code className="font-mono text-brand dark:text-brand-300">{normalizedGa}</code>
+            </p>
+          )}
 
           <Field
             label="Google Search Console Verification"
@@ -293,9 +299,9 @@ export function ConfigsEditor({ initial }: { initial: Settings }) {
             </a>
           </div>
           <ol className="mt-3 list-decimal space-y-1 pl-4 text-xs text-ink-muted dark:text-gray-400">
-            <li>Create a GA4 property at analytics.google.com and paste your <code className="font-mono">G-</code> Measurement ID above.</li>
-            <li>Add your domain in Google Search Console, choose <strong>HTML tag</strong> verification, paste it above, and click <strong>Save changes</strong>.</li>
-            <li>After verifying, submit <code className="font-mono">/sitemap.xml</code> inside Search Console to track Google impressions, clicks, and keyword rankings.</li>
+            <li>In Google Analytics, copy the Google Tag ID (<code className="font-mono">GTM-...</code> or <code className="font-mono">G-...</code>) or the snippet, paste it above, and click <strong>Save changes</strong>.</li>
+            <li>Then click <strong>Test installation</strong> in Google Analytics to verify the tag on your live site.</li>
+            <li>In Google Search Console, choose <strong>HTML tag</strong> verification, paste it above, save, and submit <code className="font-mono">/sitemap.xml</code>.</li>
           </ol>
         </div>
       </section>

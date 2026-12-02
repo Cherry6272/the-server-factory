@@ -92,9 +92,9 @@ export function telHref(phone: string): string {
   return `tel:${plus}${digits}`;
 }
 
-/** Google Analytics 4 & Google Search Console settings, editable from Admin → Configs. */
+/** Google Analytics 4 / Google Tag settings, editable from Admin → Configs. */
 export type AnalyticsSettings = {
-  /** GA4 Measurement ID, e.g. "G-XXXXXXXXXX". Empty string disables GA tracking. */
+  /** Google Tag / GA4 / GTM ID, e.g. "G-XXXXXXXXXX" or "GTM-XXXXXXXX". Empty disables tracking. */
   gaMeasurementId: string;
   /** Google Search Console verification token (rendered as google-site-verification meta tag). */
   gscVerification: string;
@@ -107,6 +107,8 @@ export const ANALYTICS_DEFAULTS: AnalyticsSettings = {
   gscVerification: '',
 };
 
+export const GOOGLE_TAG_REGEX = /^(?:G|GT|GTM)-[A-Z0-9]{4,20}$/;
+
 /** Accepts either a raw token or a full <meta name="google-site-verification" content="..."> tag. */
 export function normalizeGscToken(raw: string): string {
   const trimmed = raw.trim();
@@ -115,9 +117,12 @@ export function normalizeGscToken(raw: string): string {
   return (match ? match[1] : trimmed).trim();
 }
 
-/** Normalizes a GA4 Measurement ID to uppercase ("G-XXXX"). */
+/** Accepts a raw G-/GT-/GTM- ID or an embedded Google Tag <script> snippet and extracts the ID. */
 export function normalizeGaId(raw: string): string {
-  return raw.trim().toUpperCase();
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const match = trimmed.match(/\b((?:G|GT|GTM)-[A-Z0-9]{4,20})\b/i);
+  return (match ? match[1] : trimmed).toUpperCase();
 }
 
 /** Never throws — falls back to env vars or empty defaults if DB is unreachable. */

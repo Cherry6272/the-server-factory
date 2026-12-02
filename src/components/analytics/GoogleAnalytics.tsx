@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import Script from 'next/script';
 
 declare global {
   interface Window {
@@ -11,13 +10,18 @@ declare global {
   }
 }
 
+/**
+ * Tracks client-side Next.js App Router navigations in Google Analytics / Google Tag.
+ * The tag script itself is rendered in <head> in RootLayout so Google's installation
+ * verifier sees it immediately in SSR HTML.
+ */
 export function GoogleAnalytics({ measurementId }: { measurementId: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isFirstRender = useRef(true);
 
-  const validId = /^G-[A-Z0-9]{4,20}$/.test(measurementId);
-  const isAdmin = pathname?.startsWith('/admin');
+  const validId = /^(?:G|GT|GTM)-[A-Z0-9]{4,20}$/.test(measurementId);
+  const isAdmin = Boolean(pathname?.startsWith('/admin'));
 
   useEffect(() => {
     if (!validId) return;
@@ -32,28 +36,5 @@ export function GoogleAnalytics({ measurementId }: { measurementId: string }) {
     window.gtag?.('config', measurementId, { page_path: pagePath });
   }, [measurementId, pathname, searchParams, validId, isAdmin]);
 
-  if (!validId || isAdmin) {
-    return null;
-  }
-
-  return (
-    <>
-      <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`}
-        strategy="afterInteractive"
-      />
-      <Script id="google-analytics-init" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          window.gtag = gtag;
-          gtag('js', new Date());
-          gtag('config', '${measurementId}', {
-            page_path: window.location.pathname + window.location.search,
-          });
-        `}
-      </Script>
-    </>
-  );
+  return null;
 }
-
