@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin-guard';
+import { revalidateCategories } from '@/lib/cache';
 
 const patchSchema = z.object({
   name: z.string().optional(),
@@ -20,6 +21,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const parsed = patchSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
     const category = await prisma.category.update({ where: { id: params.id }, data: parsed.data });
+    revalidateCategories();
     return NextResponse.json({ category });
   } catch (err) {
     console.error(err);
@@ -42,6 +44,7 @@ export async function DELETE(_: Request, { params }: { params: { id: string } })
       return NextResponse.json({ error: `Cannot delete: ${childCount} sub-categor${childCount === 1 ? 'y' : 'ies'} nested under this one. Delete or move them first.` }, { status: 400 });
     }
     await prisma.category.delete({ where: { id: params.id } });
+    revalidateCategories();
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error(err);

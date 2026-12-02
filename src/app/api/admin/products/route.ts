@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin-guard';
+import { revalidateProducts } from '@/lib/cache';
 
 const schema = z.object({
   sku: z.string().min(1),
@@ -57,6 +58,7 @@ export async function POST(req: Request) {
           : {}),
       },
     });
+    revalidateProducts();
     return NextResponse.json({ product });
   } catch (err: any) {
     if (err?.code === 'P2002') return NextResponse.json({ error: 'SKU or slug already exists' }, { status: 409 });

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin-guard';
+import { revalidateCategories } from '@/lib/cache';
 
 const schema = z.object({
   name: z.string().min(1),
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
       },
     });
 
+    revalidateCategories();
     return NextResponse.json({ category });
   } catch (err: any) {
     if (err?.code === 'P2002') return NextResponse.json({ error: 'Slug or name already exists' }, { status: 409 });

@@ -1,6 +1,9 @@
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { CACHE_TAGS } from '@/lib/cache';
 import { formatINR } from '@/lib/utils';
 import { getCategoryTree, getBreadcrumb } from '@/lib/categories';
 import { getConfiguratorSettings } from '@/lib/site-settings';
@@ -10,9 +13,49 @@ import { CategoryBreadcrumb } from '@/components/layout/CategoryBreadcrumb';
 
 type Props = { params: { slug: string } };
 
+const getProductBySlug = cache((slug: string) =>
+  unstable_cache(
+    async () => {
+      const p = await prisma.product
+        .findUnique({
+          where: { slug },
+          include: {
+            images: { orderBy: { sortOrder: 'asc' } },
+            category: true,
+            optionGroups: {
+              orderBy: { sortOrder: 'asc' },
+              include: { values: { orderBy: { sortOrder: 'asc' } } },
+            },
+            tiers: {
+              where: { isActive: true },
+              orderBy: { sortOrder: 'asc' },
+              include: { selections: true },
+            },
+          },
+        })
+        .catch(() => null);
+      if (!p) return null;
+      return {
+        ...p,
+        basePrice: Number(p.basePrice),
+        optionGroups: p.optionGroups.map((g) => ({
+          ...g,
+          values: g.values.map((v) => ({ ...v, priceDelta: Number(v.priceDelta) })),
+        })),
+        tiers: p.tiers.map((t) => ({
+          ...t,
+          priceOverride: t.priceOverride !== null ? Number(t.priceOverride) : null,
+        })),
+      };
+    },
+    ['product-by-slug', slug],
+    { tags: [CACHE_TAGS.products], revalidate: 300 }
+  )()
+);
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = await prisma.product.findUnique({ where: { slug: params.slug } }).catch(() => null);
-  if (!p) return { title: 'Product not found' };
+  const p = await getProductBySlug(params.slug);
+  if (!p || !p.isActive) return { title: 'Product not found' };
   return {
     title: p.metaTitle ?? p.name,
     description: p.metaDescription ?? p.shortDesc ?? undefined,
@@ -32,30 +75,13 @@ export async function generateStaticParams() {
 export const revalidate = 300;
 
 export default async function ProductPage({ params }: Props) {
-  const product = await prisma.product.findUnique({
-    where: { slug: params.slug },
-    include: {
-      images: { orderBy: { sortOrder: 'asc' } },
-      category: true,
-      optionGroups: {
-        orderBy: { sortOrder: 'asc' },
-        include: { values: { orderBy: { sortOrder: 'asc' } } },
-      },
-      tiers: {
-        where: { isActive: true },
-        orderBy: { sortOrder: 'asc' },
-        include: { selections: true },
-      },
-    },
-  }).catch(() => null);
-
-  if (!product || !product.isActive) notFound();
-
-  // Full category trail (Servers → Rack Servers → 1U) so each crumb can offer its own flyout
-  const [tree, configurator] = await Promise.all([
+  const [product, tree, configurator] = await Promise.all([
+    getProductBySlug(params.slug),
     getCategoryTree(),
     getConfiguratorSettings(),
   ]);
+
+  if (!product || !product.isActive) notFound();
   const trail = getBreadcrumb(tree, product.category.slug);
   const categoryCrumbs = trail.length > 0
     ? trail.map((crumb) => ({

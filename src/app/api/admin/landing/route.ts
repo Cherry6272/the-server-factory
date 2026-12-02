@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin-guard';
+import { revalidateLanding } from '@/lib/cache';
 
 const BLOCK_TYPES = ['HERO_CAROUSEL', 'PROMO_BANNER', 'FEATURED_PRODUCTS', 'CATEGORY_GRID', 'TESTIMONIALS', 'BRAND_LOGOS', 'CTA', 'RICH_TEXT'] as const;
 
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
         isVisible: parsed.data.isVisible ?? true,
       },
     });
+    revalidateLanding();
     return NextResponse.json({ block });
   } catch (err) {
     console.error(err);

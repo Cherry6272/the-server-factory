@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin-guard';
-import { collectPublicIds, destroyImage, isCloudinaryConfigured } from '@/lib/cloudinary';
+import { destroyImage, collectPublicIds, isCloudinaryConfigured } from '@/lib/cloudinary';
+import { revalidateLanding } from '@/lib/cache';
 
 /** Destroys Cloudinary files that the block no longer references. */
 async function cleanupOrphans(previous: unknown, next: unknown) {
@@ -38,6 +39,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
     if (previous) await cleanupOrphans(previous.data, parsed.data.data);
 
+    revalidateLanding();
     return NextResponse.json({ block });
   } catch (err) {
     console.error(err);
@@ -53,6 +55,7 @@ export async function DELETE(_: Request, { params }: { params: { id: string } })
     await prisma.landingBlock.delete({ where: { id: params.id } });
     // Nothing references these any more once the block is gone.
     if (block) await cleanupOrphans(block.data, null);
+    revalidateLanding();
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error(err);

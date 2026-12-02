@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { Server, ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { cloudinaryUrl, isCloudinaryUrl } from '@/lib/cloudinary-url';
 
 type GalleryImage = {
   id: string;
@@ -81,10 +82,11 @@ export function ProductGallery({
       <div className="product-stage group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-gray-200/90 p-4 shadow-soft dark:border-navy-700/80 sm:p-6 md:p-8">
         <div className="relative h-full w-full">
           <Image
-            src={activeImg.url}
+            src={cloudinaryUrl(activeImg.url, 1200)}
             alt={activeImg.alt ?? productName}
             fill
             priority
+            unoptimized={isCloudinaryUrl(activeImg.url)}
             sizes="(max-width: 1024px) 100vw, 50vw"
             className="product-stage-img object-contain transition-all duration-300 group-hover:scale-[1.02]"
           />
@@ -149,9 +151,10 @@ export function ProductGallery({
                 aria-label={`View photo ${i + 1}`}
               >
                 <Image
-                  src={img.url}
+                  src={cloudinaryUrl(img.url, 160)}
                   alt={img.alt ?? ''}
                   fill
+                  unoptimized={isCloudinaryUrl(img.url)}
                   sizes="80px"
                   className="product-stage-img object-contain p-1"
                 />
@@ -202,9 +205,10 @@ export function ProductGallery({
             onClick={(e) => e.stopPropagation()}
           >
             <Image
-              src={activeImg.url}
+              src={cloudinaryUrl(activeImg.url, 1600)}
               alt={activeImg.alt ?? productName}
               fill
+              unoptimized={isCloudinaryUrl(activeImg.url)}
               className="product-stage-img object-contain p-2 sm:p-4"
               sizes="100vw"
               priority

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin-guard';
+import { revalidateProducts } from '@/lib/cache';
 
 const tierSchema = z.object({
   name: z.enum(['BASIC', 'INTERMEDIATE', 'ADVANCED']),
@@ -59,6 +60,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
           },
         });
 
+    revalidateProducts();
     return NextResponse.json({ tier: saved });
   } catch (err) {
     console.error(err);
@@ -79,6 +81,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
     await prisma.productTier.delete({
       where: { productId_name: { productId: params.id, name: name as any } },
     });
+    revalidateProducts();
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error(err);

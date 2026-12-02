@@ -1,4 +1,6 @@
+import { unstable_cache } from 'next/cache';
 import { prisma } from './prisma';
+import { CACHE_TAGS } from './cache';
 
 export type CategoryNode = {
   id: string;
@@ -13,38 +15,42 @@ export type CategoryNode = {
 
 /**
  * Fetch ALL categories in one query and assemble them into a nested tree.
- * More efficient than recursive DB calls.
+ * Cached with `CATEGORIES` tag so navbar & breadcrumbs never stall on Neon DB.
  */
-export async function getCategoryTree(): Promise<CategoryNode[]> {
-  const flat = await prisma.category.findMany({
-    where: { isVisible: true },
-    orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-  }).catch(() => []);
+export const getCategoryTree = unstable_cache(
+  async (): Promise<CategoryNode[]> => {
+    const flat = await prisma.category.findMany({
+      where: { isVisible: true },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    }).catch(() => []);
 
-  const byId = new Map<string, CategoryNode>();
-  for (const c of flat) {
-    byId.set(c.id, {
-      id: c.id,
-      name: c.name,
-      slug: c.slug,
-      description: c.description,
-      parentId: c.parentId,
-      sortOrder: c.sortOrder,
-      isVisible: c.isVisible,
-      children: [],
-    });
-  }
-
-  const roots: CategoryNode[] = [];
-  for (const node of byId.values()) {
-    if (node.parentId && byId.has(node.parentId)) {
-      byId.get(node.parentId)!.children.push(node);
-    } else {
-      roots.push(node);
+    const byId = new Map<string, CategoryNode>();
+    for (const c of flat) {
+      byId.set(c.id, {
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        description: c.description,
+        parentId: c.parentId,
+        sortOrder: c.sortOrder,
+        isVisible: c.isVisible,
+        children: [],
+      });
     }
-  }
-  return roots;
-}
+
+    const roots: CategoryNode[] = [];
+    for (const node of byId.values()) {
+      if (node.parentId && byId.has(node.parentId)) {
+        byId.get(node.parentId)!.children.push(node);
+      } else {
+        roots.push(node);
+      }
+    }
+    return roots;
+  },
+  ['category-tree'],
+  { tags: [CACHE_TAGS.categories], revalidate: 300 }
+);
 
 /** Full tree including hidden categories — for admin UI */
 export async function getAdminCategoryTree() {

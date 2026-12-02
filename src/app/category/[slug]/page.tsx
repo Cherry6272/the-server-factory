@@ -1,11 +1,13 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import Link from 'next/link';
 import {
   Folder, Server, Cpu, HardDrive, ShieldCheck,
   PhoneCall, ArrowRight, Clock, CheckCircle2, X,
 } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
+import { CACHE_TAGS } from '@/lib/cache';
 import { ProductCard } from '@/components/product/ProductCard';
 import { CategoryFilters } from '@/components/catalog/CategoryFilters';
 import { SortDropdown } from '@/components/catalog/SortDropdown';
@@ -19,7 +21,8 @@ type Props = {
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const cat = await prisma.category.findUnique({ where: { slug: params.slug } }).catch(() => null);
+  const tree = await getCategoryTree().catch(() => []);
+  const cat = findBySlug(tree, params.slug);
   if (!cat) return { title: 'Category not found' };
   return {
     title: `${cat.name} | Buy & Rent Online in India`,
@@ -27,6 +30,77 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: `/category/${cat.slug}` },
   };
 }
+
+const getCategoryFacets = (descendantIds: string[]) =>
+  unstable_cache(
+    async () => {
+      const rows = await prisma.product
+        .findMany({
+          where: { categoryId: { in: descendantIds }, isActive: true },
+          select: {
+            id: true,
+            brand: true,
+            basePrice: true,
+            optionGroups: {
+              select: {
+                name: true,
+                label: true,
+                sortOrder: true,
+                values: {
+                  select: {
+                    label: true,
+                    sortOrder: true,
+                  },
+                  orderBy: { sortOrder: 'asc' },
+                },
+              },
+              orderBy: { sortOrder: 'asc' },
+            },
+          },
+        })
+        .catch((err) => {
+          console.error('[CategoryPage] Facet query failed:', err);
+          return [];
+        });
+      return rows.map((p) => ({ ...p, basePrice: Number(p.basePrice) }));
+    },
+    ['category-facets', ...descendantIds],
+    { tags: [CACHE_TAGS.products, CACHE_TAGS.categories], revalidate: 300 }
+  )();
+
+const getCachedDefaultProducts = (descendantIds: string[], sortKey: string) =>
+  unstable_cache(
+    async () => {
+      const sortMap: Record<string, any> = {
+        newest: { createdAt: 'desc' },
+        'price-asc': { basePrice: 'asc' },
+        'price-desc': { basePrice: 'desc' },
+        name: { name: 'asc' },
+      };
+      const rows = await prisma.product
+        .findMany({
+          where: { categoryId: { in: descendantIds }, isActive: true },
+          select: {
+            id: true,
+            slug: true,
+            name: true,
+            brand: true,
+            basePrice: true,
+            shortDesc: true,
+            images: { take: 1, orderBy: { sortOrder: 'asc' }, select: { url: true, alt: true } },
+            category: { select: { name: true, slug: true } },
+          },
+          orderBy: sortMap[sortKey] ?? sortMap.newest,
+        })
+        .catch((err) => {
+          console.error('[CategoryPage] Product list query failed:', err);
+          return [];
+        });
+      return rows.map((p) => ({ ...p, basePrice: Number(p.basePrice) }));
+    },
+    ['category-products', sortKey, ...descendantIds],
+    { tags: [CACHE_TAGS.products, CACHE_TAGS.categories], revalidate: 300 }
+  )();
 
 export const dynamicParams = true;
 export const revalidate = 120; // Cache on edge CDN for 2 min, background revalidation
@@ -143,46 +217,38 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   const whereClause = { AND: andConditions };
 
-  // 7. Parallel fetch: filtered products + all products in this category for facet counting
+  const hasActiveFilters =
+    Boolean(searchQuery) ||
+    brandList.length > 0 ||
+    minPrice !== undefined ||
+    maxPrice !== undefined ||
+    configWhereClauses.length > 0;
+
+  // 7. Parallel fetch: cached default list (or filtered query) + cached category facets
   const [products, allCategoryProducts] = await Promise.all([
-    prisma.product
-      .findMany({
-        where: whereClause,
-        include: { images: { take: 1, orderBy: { sortOrder: 'asc' } }, category: true },
-        orderBy,
-      })
-      .catch((err) => {
-        console.error('[CategoryPage] Filter query failed:', err);
-        return [];
-      }),
-    prisma.product
-      .findMany({
-        where: { categoryId: { in: descendantIds }, isActive: true },
-        select: {
-          id: true,
-          brand: true,
-          basePrice: true,
-          optionGroups: {
+    hasActiveFilters
+      ? prisma.product
+          .findMany({
+            where: whereClause,
             select: {
+              id: true,
+              slug: true,
               name: true,
-              label: true,
-              sortOrder: true,
-              values: {
-                select: {
-                  label: true,
-                  sortOrder: true,
-                },
-                orderBy: { sortOrder: 'asc' },
-              },
+              brand: true,
+              basePrice: true,
+              shortDesc: true,
+              images: { take: 1, orderBy: { sortOrder: 'asc' }, select: { url: true, alt: true } },
+              category: { select: { name: true, slug: true } },
             },
-            orderBy: { sortOrder: 'asc' },
-          },
-        },
-      })
-      .catch((err) => {
-        console.error('[CategoryPage] Facet query failed:', err);
-        return [];
-      }),
+            orderBy,
+          })
+          .then((rows) => rows.map((p) => ({ ...p, basePrice: Number(p.basePrice) })))
+          .catch((err) => {
+            console.error('[CategoryPage] Filter query failed:', err);
+            return [];
+          })
+      : getCachedDefaultProducts(descendantIds, sortParam ?? 'newest'),
+    getCategoryFacets(descendantIds),
   ]);
 
   // 8. Compute available brand facets with counts & category price range

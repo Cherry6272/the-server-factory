@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Trash2, Minus, Plus, ArrowRight } from 'lucide-react';
 import { useCart } from './CartProvider';
 import { formatINR } from '@/lib/utils';
+import { cloudinaryUrl, isCloudinaryUrl } from '@/lib/cloudinary-url';
 
 export function CartView() {
   const { items, remove, updateQty, subtotal, itemCount } = useCart();
@@ -26,7 +27,14 @@ export function CartView() {
             {item.productImage && (
               <div className="product-stage relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl border border-gray-100 p-1.5 dark:border-navy-700/80 xs:h-20 xs:w-20 md:h-24 md:w-24">
                 <div className="relative h-full w-full">
-                  <Image src={item.productImage} alt={item.productName} fill sizes="96px" className="product-stage-img object-contain" />
+                  <Image
+                    src={cloudinaryUrl(item.productImage, 200)}
+                    alt={item.productName}
+                    fill
+                    unoptimized={isCloudinaryUrl(item.productImage)}
+                    sizes="96px"
+                    className="product-stage-img object-contain"
+                  />
                 </div>
               </div>
             )}

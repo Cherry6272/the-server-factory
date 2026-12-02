@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { CACHE_TAGS } from '@/lib/cache';
 import { Server, Cpu, HardDrive, Repeat, ArrowRight } from 'lucide-react';
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -16,10 +18,21 @@ const DEFAULT_DESCRIPTIONS: Record<string, string> = {
   rentals: 'Flexible short & long-term server leasing and GPU clusters for intensive workloads.',
 };
 
+const getRootCategories = unstable_cache(
+  async () =>
+    prisma.category
+      .findMany({
+        where: { parentId: null, isVisible: true },
+        orderBy: { sortOrder: 'asc' },
+        select: { id: true, slug: true, name: true, description: true },
+      })
+      .catch(() => []),
+  ['root-categories'],
+  { tags: [CACHE_TAGS.categories], revalidate: 300 }
+);
+
 export async function CategoryGrid({ heading }: { heading?: string }) {
-  const cats = await prisma.category
-    .findMany({ where: { parentId: null, isVisible: true }, orderBy: { sortOrder: 'asc' } })
-    .catch(() => []);
+  const cats = await getRootCategories();
   if (!cats.length) return null;
 
   const hasRentals = cats.some((c) => c.slug === 'rentals');

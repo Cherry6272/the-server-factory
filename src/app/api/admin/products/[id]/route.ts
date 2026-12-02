@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin-guard';
 import { destroyImage, isCloudinaryConfigured } from '@/lib/cloudinary';
+import { revalidateProducts } from '@/lib/cache';
 
 const schema = z.object({
   sku: z.string().optional(),
@@ -73,6 +74,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       }
     }
 
+    revalidateProducts();
     return NextResponse.json({ product });
   } catch (err) {
     console.error(err);
@@ -88,6 +90,7 @@ export async function DELETE(_: Request, { params }: { params: { id: string } })
     // Safe delete - product is referenced by order items
     // Soft delete: just mark inactive
     await prisma.product.update({ where: { id: params.id }, data: { isActive: false } });
+    revalidateProducts();
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error(err);

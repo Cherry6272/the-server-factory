@@ -40,6 +40,19 @@ export function AuthCard({ initialTab, callbackUrl }: { initialTab: 'login' | 'r
       // Fetch session to determine redirect target (admin → /admin, user → /account)
       const sessRes = await fetch('/api/auth/session').then((r) => r.json()).catch(() => null);
       const role = sessRes?.user?.role;
+      try {
+        if (sessRes?.user?.email) {
+          sessionStorage.setItem(
+            'tsf_nav_user',
+            JSON.stringify({
+              name: sessRes.user.name ?? null,
+              email: sessRes.user.email,
+              role: role === 'ADMIN' ? 'ADMIN' : 'USER',
+            })
+          );
+        }
+        window.dispatchEvent(new Event('tsf:auth-change'));
+      } catch {}
       const defaultDest = role === 'ADMIN' ? '/admin' : '/account';
       router.push(callbackUrl || defaultDest);
       router.refresh();

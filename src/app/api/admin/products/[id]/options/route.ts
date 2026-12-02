@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin-guard';
+import { revalidateProducts } from '@/lib/cache';
 
 const schema = z.object({
   groups: z.array(z.object({
@@ -82,6 +83,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       });
     }
 
+    revalidateProducts();
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error(err);

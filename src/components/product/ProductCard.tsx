@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Server } from 'lucide-react';
 import { formatINR } from '@/lib/utils';
-import { cloudinaryUrl } from '@/lib/cloudinary';
+import { cloudinaryUrl, isCloudinaryUrl } from '@/lib/cloudinary-url';
 
 type Props = {
   product: {
@@ -38,6 +38,7 @@ export function ProductCard({ product }: Props) {
               src={cloudinaryUrl(img.url, 600)}
               alt={img.alt ?? product.name}
               fill
+              unoptimized={isCloudinaryUrl(img.url)}
               sizes="(max-width: 475px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, (max-width: 1920px) 25vw, 20vw"
               className="product-stage-img object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
             />

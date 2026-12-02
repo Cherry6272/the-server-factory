@@ -1,17 +1,37 @@
 import Link from 'next/link';
+import { unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { CACHE_TAGS } from '@/lib/cache';
 import { ProductCard } from '@/components/product/ProductCard';
 import { ArrowRight } from 'lucide-react';
 
+const getFeaturedProducts = unstable_cache(
+  async (limit: number) => {
+    const rows = await prisma.product
+      .findMany({
+        where: { isActive: true, isFeatured: true },
+        take: limit,
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          brand: true,
+          basePrice: true,
+          shortDesc: true,
+          images: { take: 1, orderBy: { sortOrder: 'asc' }, select: { url: true, alt: true } },
+          category: { select: { name: true, slug: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      })
+      .catch(() => []);
+    return rows.map((p) => ({ ...p, basePrice: Number(p.basePrice) }));
+  },
+  ['featured-products'],
+  { tags: [CACHE_TAGS.products], revalidate: 300 }
+);
+
 export async function FeaturedProducts({ heading, limit = 8 }: { heading?: string; limit?: number }) {
-  const products = await prisma.product
-    .findMany({
-      where: { isActive: true, isFeatured: true },
-      take: limit,
-      include: { images: { take: 1, orderBy: { sortOrder: 'asc' } }, category: true },
-      orderBy: { createdAt: 'desc' },
-    })
-    .catch(() => []);
+  const products = await getFeaturedProducts(limit);
 
   if (!products.length) return null;
 

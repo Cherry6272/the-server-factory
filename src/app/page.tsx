@@ -1,4 +1,6 @@
+import { unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { CACHE_TAGS } from '@/lib/cache';
 import { HeroCarousel } from '@/components/home/HeroCarousel';
 import { PromoBanner } from '@/components/home/PromoBanner';
 import { FeaturedProducts } from '@/components/home/FeaturedProducts';
@@ -8,10 +10,21 @@ import { CtaBlock } from '@/components/home/CtaBlock';
 
 export const revalidate = 60; // ISR - refresh homepage every minute
 
+const getLandingBlocks = unstable_cache(
+  async () =>
+    prisma.landingBlock
+      .findMany({
+        where: { isVisible: true },
+        orderBy: { sortOrder: 'asc' },
+        select: { id: true, type: true, data: true },
+      })
+      .catch(() => []),
+  ['landing-blocks'],
+  { tags: [CACHE_TAGS.landing], revalidate: 300 }
+);
+
 export default async function HomePage() {
-  const blocks = await prisma.landingBlock
-    .findMany({ where: { isVisible: true }, orderBy: { sortOrder: 'asc' } })
-    .catch(() => []);
+  const blocks = await getLandingBlocks();
 
   return (
     <div>

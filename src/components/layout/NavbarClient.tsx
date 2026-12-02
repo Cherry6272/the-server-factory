@@ -21,8 +21,9 @@ const PAGE_LINKS = [
   { href: '/contact', label: 'Contact' },
 ];
 
-export function NavbarClient({ roots, user }: { roots: CategoryNode[]; user: UserInfo }) {
+export function NavbarClient({ roots }: { roots: CategoryNode[] }) {
   const safeRoots = Array.isArray(roots) ? roots : [];
+  const [user, setUser] = useState<UserInfo>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [userOpen, setUserOpen] = useState(false);
@@ -30,6 +31,46 @@ export function NavbarClient({ roots, user }: { roots: CategoryNode[]; user: Use
   const pathname = usePathname();
   const userRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Hydrate navbar user menu client-side so RootLayout remains static/ISR cacheable
+  useEffect(() => {
+    let active = true;
+    try {
+      const cached = sessionStorage.getItem('tsf_nav_user');
+      if (cached) {
+        const parsed = JSON.parse(cached) as UserInfo;
+        if (parsed && parsed.email) setUser(parsed);
+      }
+    } catch {}
+
+    async function syncSession() {
+      try {
+        const res = await fetch('/api/auth/session', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => null);
+        const nextUser: UserInfo = data?.user?.email
+          ? {
+              name: data.user.name ?? null,
+              email: data.user.email,
+              role: data.user.role === 'ADMIN' ? 'ADMIN' : 'USER',
+            }
+          : null;
+        if (!active) return;
+        setUser(nextUser);
+        try {
+          if (nextUser) sessionStorage.setItem('tsf_nav_user', JSON.stringify(nextUser));
+          else sessionStorage.removeItem('tsf_nav_user');
+        } catch {}
+      } catch {}
+    }
+
+    syncSession();
+    window.addEventListener('tsf:auth-change', syncSession);
+    return () => {
+      active = false;
+      window.removeEventListener('tsf:auth-change', syncSession);
+    };
+  }, []);
 
   // Close all popovers on navigation
   useEffect(() => {

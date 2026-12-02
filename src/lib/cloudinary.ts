@@ -93,11 +93,4 @@ export function collectPublicIds(value: unknown): string[] {
  * Non-Cloudinary URLs (seeded Unsplash links, hand-pasted ones) pass through
  * untouched.
  */
-export function cloudinaryUrl(url: string | null | undefined, width: number): string {
-  if (!url || typeof url !== 'string') return '';
-  if (!url.includes('/upload/')) return url;
-  if (!/res\.cloudinary\.com|\.cloudinary\.com/.test(url)) return url;
-  // Don't stack transformations if one is already present
-  if (/\/upload\/[^/]*[fqwc]_/.test(url)) return url;
-  return url.replace('/upload/', `/upload/f_auto,q_auto,c_limit,w_${width}/`);
-}
+export { isCloudinaryUrl, cloudinaryUrl } from './cloudinary-url';
