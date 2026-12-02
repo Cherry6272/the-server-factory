@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Mail, Phone, MapPin, ShieldCheck } from 'lucide-react';
-import { telHref, type ContactSettings } from '@/lib/site-settings';
+import { telHref, type ContactSettings } from '@/lib/site-settings-shared';
 
 export function Footer({ contact }: { contact: ContactSettings }) {
   return (

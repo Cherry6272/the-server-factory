@@ -12,7 +12,7 @@ import {
   type AnalyticsSettings,
   type ConfiguratorSettings,
   type ContactSettings,
-} from '@/lib/site-settings';
+} from '@/lib/site-settings-shared';
 
 type Settings = {
   configurator: ConfiguratorSettings;
