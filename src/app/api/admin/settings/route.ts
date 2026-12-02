@@ -4,9 +4,12 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin-guard';
 import {
+  ANALYTICS_SETTINGS_KEY,
   CONFIGURATOR_SETTINGS_KEY,
   CONTACT_SETTINGS_KEY,
   SETTINGS_CACHE_TAG,
+  normalizeGaId,
+  normalizeGscToken,
 } from '@/lib/site-settings';
 
 const schema = z.object({
@@ -22,6 +25,23 @@ const schema = z.object({
       address: z.string().trim().min(1, 'Address is required').max(300),
     })
     .optional(),
+  analytics: z
+    .object({
+      gaMeasurementId: z
+        .string()
+        .transform(normalizeGaId)
+        .refine((v) => v === '' || /^G-[A-Z0-9]{4,20}$/.test(v), {
+          message: 'GA4 Measurement ID must look like G-XXXXXXXXXX',
+        }),
+      gscVerification: z
+        .string()
+        .max(300)
+        .transform(normalizeGscToken)
+        .refine((v) => v === '' || /^[A-Za-z0-9_-]{10,120}$/.test(v), {
+          message: 'Enter a valid Google Search Console verification code or <meta> tag',
+        }),
+    })
+    .optional(),
 });
 
 export async function PUT(req: Request) {
@@ -34,7 +54,7 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
     }
 
-    const { configurator, contact } = parsed.data;
+    const { configurator, contact, analytics } = parsed.data;
 
     // Reads are wrapped in unstable_cache, so the stored row changing is not
     // enough on its own — the cache entry has to be dropped too.
@@ -76,7 +96,18 @@ export async function PUT(req: Request) {
       revalidatePath('/', 'layout');
     }
 
-    return NextResponse.json({ configurator, contact });
+    if (analytics) {
+      await prisma.siteSetting.upsert({
+        where: { key: ANALYTICS_SETTINGS_KEY },
+        update: { value: analytics },
+        create: { key: ANALYTICS_SETTINGS_KEY, value: analytics },
+      });
+      purgeCache();
+      // GA4 scripts & GSC verification meta tag live in the root layout.
+      revalidatePath('/', 'layout');
+    }
+
+    return NextResponse.json({ configurator, contact, analytics });
   } catch (err) {
     console.error(err);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });

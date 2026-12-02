@@ -103,7 +103,7 @@ export function CategoryFilters({
 
   // Navigate with updated search params
   function updateParams(mutate: (p: URLSearchParams) => void) {
-    const next = new URLSearchParams(searchParams.toString());
+    const next = new URLSearchParams(searchParams?.toString() ?? '');
     mutate(next);
     router.push(`/category/${currentSlug}?${next.toString()}`, { scroll: false });
   }

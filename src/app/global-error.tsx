@@ -27,7 +27,13 @@ export default function GlobalError({
             </p>
           )}
           <button
-            onClick={() => reset()}
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.location.reload();
+              } else {
+                reset();
+              }
+            }}
             className="mt-6 rounded-full bg-[#0066CC] px-6 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-[#0052A3]"
           >
             Reload application

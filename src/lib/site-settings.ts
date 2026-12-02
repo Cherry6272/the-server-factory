@@ -91,3 +91,57 @@ export function telHref(phone: string): string {
   const plus = phone.trim().startsWith('+') ? '+' : '';
   return `tel:${plus}${digits}`;
 }
+
+/** Google Analytics 4 & Google Search Console settings, editable from Admin → Configs. */
+export type AnalyticsSettings = {
+  /** GA4 Measurement ID, e.g. "G-XXXXXXXXXX". Empty string disables GA tracking. */
+  gaMeasurementId: string;
+  /** Google Search Console verification token (rendered as google-site-verification meta tag). */
+  gscVerification: string;
+};
+
+export const ANALYTICS_SETTINGS_KEY = 'analytics';
+
+export const ANALYTICS_DEFAULTS: AnalyticsSettings = {
+  gaMeasurementId: '',
+  gscVerification: '',
+};
+
+/** Accepts either a raw token or a full <meta name="google-site-verification" content="..."> tag. */
+export function normalizeGscToken(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const match = trimmed.match(/content=["']([^"']+)["']/i);
+  return (match ? match[1] : trimmed).trim();
+}
+
+/** Normalizes a GA4 Measurement ID to uppercase ("G-XXXX"). */
+export function normalizeGaId(raw: string): string {
+  return raw.trim().toUpperCase();
+}
+
+/** Never throws — falls back to env vars or empty defaults if DB is unreachable. */
+export const getAnalyticsSettings = unstable_cache(
+  async (): Promise<AnalyticsSettings> => {
+    const row = await prisma.siteSetting
+      .findUnique({ where: { key: ANALYTICS_SETTINGS_KEY } })
+      .catch(() => null);
+
+    const stored = (row?.value ?? {}) as Partial<AnalyticsSettings>;
+    const envGa = normalizeGaId(process.env.NEXT_PUBLIC_GA_ID ?? '');
+    const envGsc = normalizeGscToken(process.env.NEXT_PUBLIC_GSC_VERIFICATION ?? '');
+
+    const gaMeasurementId =
+      typeof stored.gaMeasurementId === 'string' && stored.gaMeasurementId.trim()
+        ? normalizeGaId(stored.gaMeasurementId)
+        : envGa;
+    const gscVerification =
+      typeof stored.gscVerification === 'string' && stored.gscVerification.trim()
+        ? normalizeGscToken(stored.gscVerification)
+        : envGsc;
+
+    return { gaMeasurementId, gscVerification };
+  },
+  ['analytics-settings'],
+  { tags: [SETTINGS_CACHE_TAG], revalidate: 3600 }
+);

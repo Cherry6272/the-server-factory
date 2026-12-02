@@ -2,25 +2,41 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Save } from 'lucide-react';
+import { BarChart3, Check, ExternalLink, Save, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { telHref, type ConfiguratorSettings, type ContactSettings } from '@/lib/site-settings';
+import {
+  normalizeGaId,
+  normalizeGscToken,
+  telHref,
+  type AnalyticsSettings,
+  type ConfiguratorSettings,
+  type ContactSettings,
+} from '@/lib/site-settings';
 
 type Settings = {
   configurator: ConfiguratorSettings;
   contact: ContactSettings;
+  analytics: AnalyticsSettings;
 };
 
 export function ConfigsEditor({ initial }: { initial: Settings }) {
   const router = useRouter();
   const [configurator, setConfigurator] = useState(initial.configurator);
   const [contact, setContact] = useState(initial.contact);
+  const [analytics, setAnalytics] = useState(initial.analytics);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const normalizedGa = normalizeGaId(analytics.gaMeasurementId);
+  const normalizedGsc = normalizeGscToken(analytics.gscVerification);
+
   const dirty =
-    JSON.stringify({ configurator, contact }) !== JSON.stringify(initial);
+    JSON.stringify({
+      configurator,
+      contact,
+      analytics: { gaMeasurementId: normalizedGa, gscVerification: normalizedGsc },
+    }) !== JSON.stringify(initial);
 
   const emailError = !contact.email.trim()
     ? 'Email is required'
@@ -29,7 +45,15 @@ export function ConfigsEditor({ initial }: { initial: Settings }) {
       : null;
   const phoneEmpty = !contact.phone.trim();
   const addressEmpty = !contact.address.trim();
-  const invalid = !!emailError || phoneEmpty || addressEmpty;
+  const gaError =
+    normalizedGa !== '' && !/^G-[A-Z0-9]{4,20}$/.test(normalizedGa)
+      ? 'Measurement ID should look like G-XXXXXXXXXX'
+      : null;
+  const gscError =
+    normalizedGsc !== '' && !/^[A-Za-z0-9_-]{10,120}$/.test(normalizedGsc)
+      ? 'Enter a valid verification token or full <meta> tag from Search Console'
+      : null;
+  const invalid = !!emailError || phoneEmpty || addressEmpty || !!gaError || !!gscError;
 
   async function save() {
     setSaving(true);
@@ -45,9 +69,14 @@ export function ConfigsEditor({ initial }: { initial: Settings }) {
             phone: contact.phone.trim(),
             address: contact.address.trim(),
           },
+          analytics: {
+            gaMeasurementId: normalizedGa,
+            gscVerification: normalizedGsc,
+          },
         }),
       });
       if (!res.ok) throw new Error((await res.json()).error ?? 'Save failed');
+      setAnalytics({ gaMeasurementId: normalizedGa, gscVerification: normalizedGsc });
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
       router.refresh();
@@ -162,6 +191,112 @@ export function ConfigsEditor({ initial }: { initial: Settings }) {
               )
             )}
           </div>
+        </div>
+      </section>
+
+      {/* ── SEO & Analytics ─────────────────────────── */}
+      <section className="card p-4 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-bold text-ink dark:text-white">SEO &amp; Google Analytics</h2>
+            <p className="mt-1 text-sm text-ink-muted dark:text-gray-400">
+              Track site visits in Google Analytics 4 and verify ownership in Google Search Console for search rankings &amp; clicks.
+            </p>
+          </div>
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
+              initial.analytics.gaMeasurementId || initial.analytics.gscVerification
+                ? 'bg-techgreen-50 text-techgreen-700 dark:bg-techgreen-950/60 dark:text-techgreen-300'
+                : 'bg-gray-100 text-gray-600 dark:bg-navy-800 dark:text-gray-400'
+            )}
+          >
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                initial.analytics.gaMeasurementId || initial.analytics.gscVerification
+                  ? 'bg-techgreen-500'
+                  : 'bg-gray-400'
+              )}
+            />
+            {initial.analytics.gaMeasurementId && initial.analytics.gscVerification
+              ? 'GA4 + GSC Active'
+              : initial.analytics.gaMeasurementId
+                ? 'GA4 Active'
+                : initial.analytics.gscVerification
+                  ? 'GSC Verified'
+                  : 'Not Configured'}
+          </span>
+        </div>
+
+        <div className="mt-5 space-y-4">
+          <Field
+            label="Google Analytics 4 Measurement ID"
+            hint="Paste your GA4 ID from analytics.google.com → Admin → Data Streams (tracks all page views except /admin)."
+            value={analytics.gaMeasurementId}
+            onChange={(gaMeasurementId) => setAnalytics({ ...analytics, gaMeasurementId })}
+            error={gaError}
+            placeholder="G-XXXXXXXXXX"
+          />
+
+          <Field
+            label="Google Search Console Verification"
+            hint="Paste the verification token or the full <meta name=&quot;google-site-verification&quot; content=&quot;...&quot; /> tag."
+            value={analytics.gscVerification}
+            onChange={(gscVerification) => setAnalytics({ ...analytics, gscVerification })}
+            error={gscError}
+            placeholder="e.g. abcDEF123456... or full <meta> tag"
+          />
+          {normalizedGsc && !gscError && normalizedGsc !== analytics.gscVerification.trim() && (
+            <p className="text-xs text-ink-muted dark:text-gray-400">
+              Extracted token: <code className="font-mono text-brand dark:text-brand-300">{normalizedGsc}</code>
+            </p>
+          )}
+        </div>
+
+        <div className="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-navy-700 dark:bg-navy-950/60">
+          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted dark:text-gray-400">
+            SEO Feeds &amp; Dashboards
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              href="/sitemap.xml"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand hover:text-brand dark:border-navy-700 dark:bg-navy-900 dark:text-gray-200"
+            >
+              sitemap.xml <ExternalLink className="h-3 w-3" />
+            </a>
+            <a
+              href="/robots.txt"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand hover:text-brand dark:border-navy-700 dark:bg-navy-900 dark:text-gray-200"
+            >
+              robots.txt <ExternalLink className="h-3 w-3" />
+            </a>
+            <a
+              href="https://analytics.google.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-brand/30 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand hover:text-white dark:bg-brand/10 dark:text-brand-300"
+            >
+              <BarChart3 className="h-3.5 w-3.5" /> Google Analytics <ExternalLink className="h-3 w-3" />
+            </a>
+            <a
+              href="https://search.google.com/search-console"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-techgreen-500/30 bg-techgreen-50 px-3 py-1.5 text-xs font-semibold text-techgreen-700 hover:bg-techgreen-600 hover:text-white dark:bg-techgreen-950/50 dark:text-techgreen-300"
+            >
+              <Search className="h-3.5 w-3.5" /> Search Console <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+          <ol className="mt-3 list-decimal space-y-1 pl-4 text-xs text-ink-muted dark:text-gray-400">
+            <li>Create a GA4 property at analytics.google.com and paste your <code className="font-mono">G-</code> Measurement ID above.</li>
+            <li>Add your domain in Google Search Console, choose <strong>HTML tag</strong> verification, paste it above, and click <strong>Save changes</strong>.</li>
+            <li>After verifying, submit <code className="font-mono">/sitemap.xml</code> inside Search Console to track Google impressions, clicks, and keyword rankings.</li>
+          </ol>
         </div>
       </section>
 

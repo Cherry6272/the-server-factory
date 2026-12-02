@@ -48,10 +48,7 @@ export function AiChatWidget() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Hide on admin routes
-  if (pathname?.startsWith('/admin')) {
-    return null;
-  }
+  const isAdmin = Boolean(pathname?.startsWith('/admin'));
 
   // Restore messages from sessionStorage
   useEffect(() => {
@@ -81,18 +78,18 @@ export function AiChatWidget() {
 
   // Scroll to bottom
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !isAdmin) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages, isOpen, loading]);
+  }, [messages, isOpen, loading, isAdmin]);
 
   // Focus input on open
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !isAdmin) {
       setHasUnread(false);
       setTimeout(() => inputRef.current?.focus(), 150);
     }
-  }, [isOpen]);
+  }, [isOpen, isAdmin]);
 
   async function handleSend(textToSend?: string) {
     const text = (textToSend || input).trim();
@@ -161,6 +158,10 @@ export function AiChatWidget() {
     } catch {
       // ignore
     }
+  }
+
+  if (isAdmin) {
+    return null;
   }
 
   return (

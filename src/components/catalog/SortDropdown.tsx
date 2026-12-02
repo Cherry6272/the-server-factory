@@ -57,7 +57,7 @@ export function SortDropdown({
 
   function handleSelect(value: string) {
     setIsOpen(false);
-    const next = new URLSearchParams(searchParams.toString());
+    const next = new URLSearchParams(searchParams?.toString() ?? '');
     next.set('sort', value);
     router.push(`/category/${currentSlug}?${next.toString()}`);
   }

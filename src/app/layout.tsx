@@ -7,7 +7,8 @@ import { CartProvider } from '@/components/cart/CartProvider';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { TopProgressBar } from '@/components/layout/TopProgressBar';
 import { AiChatWidget } from '@/components/chat/AiChatWidget';
-import { getContactSettings } from '@/lib/site-settings';
+import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics';
+import { getAnalyticsSettings, getContactSettings } from '@/lib/site-settings';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
@@ -50,11 +51,17 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const contact = await getContactSettings();
+  const [contact, analytics] = await Promise.all([
+    getContactSettings(),
+    getAnalyticsSettings(),
+  ]);
 
   return (
     <html lang="en" className="dark" style={{ colorScheme: 'dark' }} suppressHydrationWarning>
       <head>
+        {analytics.gscVerification && (
+          <meta name="google-site-verification" content={analytics.gscVerification} />
+        )}
         {/* Runtime font loading — avoids build-time Google Fonts fetch errors */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -98,6 +105,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
       </head>
       <body className="font-sans">
+        {analytics.gaMeasurementId && (
+          <Suspense fallback={null}>
+            <GoogleAnalytics measurementId={analytics.gaMeasurementId} />
+          </Suspense>
+        )}
         <Suspense fallback={null}>
           <TopProgressBar />
         </Suspense>

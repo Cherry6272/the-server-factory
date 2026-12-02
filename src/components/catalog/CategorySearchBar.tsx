@@ -12,7 +12,7 @@ interface CategorySearchBarProps {
 export function CategorySearchBar({ categoryName, currentSlug }: { categoryName: string; currentSlug: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const activeQ = searchParams.get('q') || '';
+  const activeQ = searchParams?.get('q') || '';
   const [query, setQuery] = useState(activeQ);
 
   // Sync internal input state if search param changes externally
@@ -22,7 +22,7 @@ export function CategorySearchBar({ categoryName, currentSlug }: { categoryName:
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    const next = new URLSearchParams(searchParams.toString());
+    const next = new URLSearchParams(searchParams?.toString() ?? '');
     const trimmed = query.trim();
     if (trimmed) {
       next.set('q', trimmed);
@@ -34,7 +34,7 @@ export function CategorySearchBar({ categoryName, currentSlug }: { categoryName:
 
   function handleClear() {
     setQuery('');
-    const next = new URLSearchParams(searchParams.toString());
+    const next = new URLSearchParams(searchParams?.toString() ?? '');
     next.delete('q');
     router.push(`/category/${currentSlug}?${next.toString()}`);
   }
