@@ -1,8 +1,14 @@
+import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Search } from 'lucide-react';
 
-export const metadata = { title: 'Search Results' };
+export const metadata: Metadata = {
+  title: 'Search Results',
+  description: 'Search Dell, HPE, Lenovo & NVIDIA enterprise servers, GPU workstations, storage, and components at Server Factory.',
+  alternates: { canonical: '/search' },
+  robots: { index: false, follow: true },
+};
 
 export default async function SearchPage({ searchParams }: { searchParams: { q?: string } }) {
   const q = (searchParams.q ?? '').trim();

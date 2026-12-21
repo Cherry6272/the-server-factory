@@ -10,10 +10,11 @@ import { AiChatWidget } from '@/components/chat/AiChatWidget';
 import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics';
 import { GOOGLE_TAG_REGEX, getAnalyticsSettings, getContactSettings } from '@/lib/site-settings';
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '');
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  applicationName: 'Server Factory',
   title: {
     default: 'Server Factory — Enterprise Servers, Workstations & Components',
     template: '%s | Server Factory',
@@ -21,22 +22,44 @@ export const metadata: Metadata = {
   description:
     'Server Factory (Bytechip Technologies): Buy Dell, HP, Lenovo & NVIDIA enterprise servers, GPU workstations, storage and components online. Fast delivery from Bangalore across India.',
   keywords: [
-    'Server Factory', 'Bytechip Technologies', 'servers Bangalore', 'buy servers India',
+    'Server Factory', 'The Server Factory', 'Bytechip Technologies', 'servers Bangalore', 'buy servers India',
     'dedicated servers', 'GPU servers', 'rack servers Bangalore', 'JP Nagar server store',
     'Dell PowerEdge', 'HP ProLiant', 'Lenovo ThinkSystem', 'workstations', 'refurbished servers',
     'server components', 'Xeon processors', 'enterprise storage', 'server India',
   ],
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/icon-48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/icon-96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { url: '/icon.svg', type: 'image/svg+xml' },
+    ],
+    shortcut: ['/favicon.ico'],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  manifest: '/site.webmanifest',
   openGraph: {
     type: 'website',
     url: siteUrl,
     siteName: 'Server Factory',
     title: 'Server Factory — Enterprise Servers & Workstations',
     description: 'Configure and buy enterprise servers, GPU workstations and components online from Bangalore.',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'Server Factory — Enterprise Servers, GPU Workstations & Storage',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Server Factory — Enterprise Servers & Workstations',
     description: 'Configure and buy enterprise servers, GPU workstations and components online from Bangalore.',
+    images: ['/og-image.png'],
   },
   robots: { index: true, follow: true },
   alternates: { canonical: siteUrl },
@@ -97,26 +120,51 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               '@context': 'https://schema.org',
-              '@type': 'Organization',
-              name: 'Bytechip Technologies (The Server Factory)',
-              url: siteUrl,
-              logo: `${siteUrl}/logo.svg`,
-              sameAs: [],
-              address: {
-                '@type': 'PostalAddress',
-                streetAddress: 'No. 8, 24th Main Road, JP Nagar 7th Phase',
-                addressLocality: 'Bangalore',
-                postalCode: '560078',
-                addressRegion: 'Karnataka',
-                addressCountry: 'IN',
-              },
-              contactPoint: {
-                '@type': 'ContactPoint',
-                contactType: 'Sales & Support',
-                email: contact.email,
-                telephone: contact.phone,
-                areaServed: 'IN',
-              },
+              '@graph': [
+                {
+                  '@type': 'WebSite',
+                  name: 'Server Factory',
+                  alternateName: ['The Server Factory', 'Server Factory India', 'Bytechip Technologies'],
+                  url: siteUrl,
+                  potentialAction: {
+                    '@type': 'SearchAction',
+                    target: {
+                      '@type': 'EntryPoint',
+                      urlTemplate: `${siteUrl}/search?q={search_term_string}`,
+                    },
+                    'query-input': 'required name=search_term_string',
+                  },
+                },
+                {
+                  '@type': 'Organization',
+                  name: 'Server Factory',
+                  legalName: 'Bytechip Technologies',
+                  alternateName: ['The Server Factory', 'Bytechip Technologies (The Server Factory)'],
+                  url: siteUrl,
+                  logo: {
+                    '@type': 'ImageObject',
+                    url: `${siteUrl}/icon-512.png`,
+                    width: 512,
+                    height: 512,
+                  },
+                  sameAs: [],
+                  address: {
+                    '@type': 'PostalAddress',
+                    streetAddress: 'No. 8, 24th Main Road, JP Nagar 7th Phase',
+                    addressLocality: 'Bangalore',
+                    postalCode: '560078',
+                    addressRegion: 'Karnataka',
+                    addressCountry: 'IN',
+                  },
+                  contactPoint: {
+                    '@type': 'ContactPoint',
+                    contactType: 'Sales & Support',
+                    email: contact.email,
+                    telephone: contact.phone,
+                    areaServed: 'IN',
+                  },
+                },
+              ],
             }),
           }}
         />
